@@ -24,18 +24,12 @@ function download(){cv.toBlob(blob=>{if(!blob)return;let u=URL.createObjectURL(b
 function print(){let w=window.open('','_blank');if(!w){alert(t('Permite ventanas emergentes para imprimir.','Allow pop-ups to print.'));return}let im=w.document.createElement('img');im.style.width='100%';w.document.body.append(im);im.onload=()=>w.print();im.src=cv.toDataURL('image/png')}
 p.append(btn('×',()=>d.close(),'close'),E('h2','',t('Tu diploma','Your certificate')),cv,btn(t('Descargar PNG','Download PNG'),download,'btn gold'),btn(t('Imprimir','Print'),print,'btn alt'));d.append(p);document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal()
 }
-A.homeExtras=n=>{
-let resume=panel(t('Continúa tu partida','Resume your game')),state=load('quiz-state',null);
-if(validQuiz(state))resume.append(btn(t('Quiz · pregunta ','Quiz · question ')+(state.qi+1)+'/'+state.round.length,A.resumeQuiz,'btn gold'));
-for(let [id,data] of Object.entries(obj('game-saves-v1'))){let g=A.games.find(x=>x[0]===id);if(g&&data?.version===1)resume.append(btn(g[1]+' '+t(g[2],g[3]),()=>{switchPage('lab');A.launch(id)},'btn alt'))}
-if(resume.children.length>1)n.insertBefore(resume,n.children[2]||null);
-let p=panel(t('Mi colección de accesorios','My accessories'),t('Desbloquea accesorios al avanzar, sin compras.','Unlock accessories as you progress, no purchases.')),g=E('div','achievement-grid'),selected=load('accessory','');
-for(let [id,emoji,es,en,rank] of accessories){let b=btn('',()=>{save('accessory',id);switchPage('home')},'achievement-item'+(selected===id?' selected':''));b.append(E('span','big',emoji),E('b','',t(es,en)),E('small','',t('Nivel ','Level ')+rank));b.disabled=L.rank()<rank;g.append(b)}
-p.append(g,btn(t('Sin accesorio','No accessory'),()=>{save('accessory','');switchPage('home')},'chip'));n.append(p);
-let chosen=accessories.find(x=>x[0]===selected&&L.rank()>=x[4]),hero=n.querySelector('.learn-hero');if(hero&&chosen)hero.append(E('span','learn-accessory',chosen[1]));
-let q=panel(t('Diplomas y logros','Certificates and achievements'),t('Tus logros reflejan tu aprendizaje.','Your achievements reflect your learning.')),ag=E('div','achievement-grid');
-for(let a of awards){let b=btn('',()=>showDiploma(a),'achievement-item');b.append(E('span','big',a[4]()?a[1]:'🔒'),E('b','',t(a[2],a[3])),E('small','',a[5]()));b.disabled=!a[4]();ag.append(b)}q.append(ag);n.append(q)
-};
+A.pendingGame=()=>{let state=load('quiz-state',null),saved=obj('game-saves-v1'),last=load('last-activity','');let entries=Object.entries(saved).filter(([id,data])=>id!=='studio'&&id!=='paint'&&data?.version===1&&A.games.some(g=>g[0]===id)).sort((a,b)=>(b[1].updated||0)-(a[1].updated||0));let entry=entries.find(x=>x[0]===last)||entries[0];if(validQuiz(state)&&(!entry||(state.updated||0)>=(entry[1].updated||0)))return {icon:'🎮',label:t('Quiz de banderas','Flag quiz'),go:A.resumeQuiz};if(entry){let id=entry[0],g=A.games.find(x=>x[0]===id);return {icon:g[1],label:t(g[2],g[3]),go:()=>{switchPage('lab');A.launch(id)}}}return null};
+A.activeAccessory=()=>{let chosen=accessories.find(x=>x[0]===load('accessory','')&&L.rank()>=x[4]);return chosen?.[1]||''};
+A.accessoryPanel=(n,redraw)=>{let p=panel(t('Mis accesorios','My accessories')),g=E('div','achievement-grid'),selected=load('accessory','');for(let [id,emoji,es,en,rank] of accessories){let b=btn('',()=>{save('accessory',id);redraw()},'achievement-item'+(selected===id?' selected':''));b.append(E('span','big',emoji),E('b','',t(es,en)),E('small','',t('Nivel ','Level ')+rank));b.disabled=L.rank()<rank;g.append(b)}p.append(g,btn(t('Sin accesorio','No accessory'),()=>{save('accessory','');redraw()},'chip'));n.append(p)};
+A.awardsPanel=n=>{let q=panel(t('Mis diplomas','My certificates')),ag=E('div','achievement-grid');for(let a of awards){let b=btn('',()=>showDiploma(a),'achievement-item');b.append(E('span','big',a[4]()?a[1]:'🔒'),E('b','',t(a[2],a[3])),E('small','',a[5]()));b.disabled=!a[4]();ag.append(b)}q.append(ag);n.append(q)};
+A.savedGamesPanel=n=>{let saved=obj('game-saves-v1'),state=load('quiz-state',null),resume=panel(t('Partidas guardadas','Saved games'));if(validQuiz(state))resume.append(btn(t('🎮 Quiz','🎮 Quiz'),A.resumeQuiz,'btn alt'));for(let [id,data] of Object.entries(saved)){let g=A.games.find(x=>x[0]===id);if(g&&data?.version===1)resume.append(btn(g[1]+' '+t(g[2],g[3]),()=>A.launch(id),'btn alt'))}if(resume.children.length>1)n.append(resume)};
+A.saveQuiz=()=>save('quiz-state',{version:1,updated:Date.now(),mode,quizRegion,round:round.map(c=>c.code),qi,score,locked,opts:opts.map(c=>c.code),chosen:chosen?.code||null});
 let datasets={};
 function getData(path){if(!datasets[path])datasets[path]=fetch('./'+path).then(r=>{if(!r.ok)throw Error();return r.json()}).catch(()=>{delete datasets[path];return null});return datasets[path]}
 const imageCache=new Map();
