@@ -47,7 +47,7 @@ let promise=wikiApi('en.wikipedia.org',{action:'query',titles:title,redirects:1,
 let p=Object.values(x.query?.pages||{})[0];if(!p||p.missing!==undefined||!p.thumbnail?.source||!p.pageimage)return null;
 let z=await wikiApi('commons.wikimedia.org',{action:'query',titles:'File:'+p.pageimage,prop:'imageinfo',iiprop:'url|extmetadata'}),m=Object.values(z.query?.pages||{})[0]?.imageinfo?.[0];if(!m?.descriptionurl||!m?.extmetadata)return null;
 let lic=plain(m.extmetadata.LicenseShortName?.value),artist=plain(m.extmetadata.Artist?.value);if(!lic||!artist||!/^(CC |Public domain|PD|CC0|GFDL)/i.test(lic))return null;return {src:p.thumbnail.source,page:p.fullurl,file:m.descriptionurl,lic,artist}
-}).catch(()=>{imageCache.delete(title);return null});imageCache.set(title,promise);return promise
+}).catch(()=>{imageCache.delete(title);return null});imageCache.set(title,promise);return promise.then(result=>{if(!result)imageCache.delete(title);return result})
 }
 A.atlasExtras=(c,root)=>{
 let p=panel(t('Cronología de la bandera','Flag timeline'),t('Las fechas distinguen antecedentes, adopción y cambios; no todas representan el mismo acto legal.','Dates distinguish earlier use, adoption and changes; they do not all represent the same legal act.')),body=E('div','culture-card');
@@ -56,6 +56,6 @@ getData('flag-history.json').then(h=>{if(!body.isConnected)return;let ys=h?.year
 let q=panel(t('Lugares para descubrir','Places to discover')),card=E('div','culture-card');q.append(card,link(t('Explorar patrimonio en UNESCO','Explore UNESCO heritage'),'https://whc.unesco.org/en/list/'));root.append(q);
 getData('landmarks.json').then(rows=>{if(!card.isConnected)return;let row=rows?.[c.code];if(!row){card.append(E('p','hint',t('Lugar no disponible.','Place unavailable.')));return}let [es,en,title]=row;let area=E('div');let b=btn(t('Ver fotografía','View photograph'),async()=>{b.disabled=true;b.textContent=t('Cargando…','Loading…');let img=await loadPhoto(title);if(!area.isConnected)return;area.replaceChildren();if(!img){area.append(E('p','hint',t('No se encontró una fotografía libre con crédito disponible.','No freely licensed photograph with credit was available.')));b.disabled=false;b.textContent=t('Reintentar','Retry');return}let im=E('img','culture-photo');im.src=img.src;im.alt=t(es,en);im.loading='lazy';let credit=E('p','culture-credit',img.artist+' · '+img.lic+' · ');credit.append(link(t('Archivo y licencia','File and license'),img.file));area.append(im,credit);b.hidden=true},'btn alt');card.replaceChildren(E('h3','',t(es,en)),b,area,link(t('Conoce este lugar','Learn about this place'),'https://en.wikipedia.org/w/index.php?search='+encodeURIComponent(title)))})
 };
-A.extrasTest={validQuiz,accessories,awards};
+const previousLaunch=A.launch;A.launch=function(id){let checkpoint=A.gameRead(id);previousLaunch(id);if(checkpoint){let n=$('lab'),p=E('div','learn-game-tools');p.append(btn(t('Reiniciar esta partida','Restart this game'),()=>{if(!confirm(t('¿Empezar otra partida? Tus logros se conservan.','Start a new game? Your achievements are kept.')))return;A.gameClear(id);A.launch(id)},'btn alt'));n.insertBefore(p,n.children[1]||null)}};A.extrasTest={validQuiz,accessories,awards};
 switchPage('home');
 })();
