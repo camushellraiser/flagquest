@@ -4,7 +4,7 @@ service cloud.firestore {
     match /families/{uid}/profiles/{profile} {
       function owner() { return request.auth != null && request.auth.uid == uid && profile in ['learn','kid2']; }
       allow read: if owner();
-      allow create, update: if owner() && request.resource.data.keys().hasOnly(['payload','schema']) && request.resource.data.schema == 1 && request.resource.data.payload is string && request.resource.data.payload.size() < 700000;
+      allow create, update: if owner() && request.resource.data.keys().hasOnly(['payload','schema']) && request.resource.data.schema in [1, 2] && request.resource.data.payload is string && request.resource.data.payload.size() < 700000;
       allow delete: if false;
     }
     match /{document=**} { allow read, write: if false; }
